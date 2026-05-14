@@ -44,3 +44,5 @@ export type RootExpr = {
 	termA: Expr
 	termB: Expr
 }
+
+export type Solution = (a:Expr, b:Expr)=>Expr|undefined

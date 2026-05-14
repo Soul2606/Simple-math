@@ -1,5 +1,6 @@
-import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp } from "./types.js";
-import { create, get, walkJson } from "./util.js";
+import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
+import { create, get } from "./util.js";
+import { solutions as sRoot } from "./solutions/root.js";
 
 
 
@@ -51,6 +52,17 @@ var formula:Expr = {
 				value:5
 			},
 		},
+		{
+			type:"root",
+			termA:{
+				type:"num",
+				value:9
+			},
+			termB:{
+				type:"num",
+				value:2
+			},
+		},
 	]
 }
 
@@ -74,7 +86,7 @@ function variadicOperation(
 	expr:VarOpp,
 	className:string,
 	symbol:string,
-	solve:(a:Expr, b:Expr)=>Expr|undefined,
+	solve:Solution,
 	replace:(val:Expr)=>void
 ) {
 	const terms = expr.terms
@@ -123,7 +135,7 @@ function variadicOperation(
 function binaryOperation(
 	expr:BinOpp,
 	className:string,
-	solve:(a:Expr, b:Expr)=>Expr|undefined,
+	solve:Solution,
 	replace:(val:Expr)=>void
 ) {
 	const root = create("div")
@@ -134,7 +146,10 @@ function binaryOperation(
 		update()
 	}))
 
-	const line = create("hr")
+	const line = create("div")
+	line.style.borderColor = "black"
+	line.style.borderStyle = "solid"
+	line.style.borderWidth = "10px"
 	line.addEventListener("click", () => {
 		const solution = solve(expr.termA, expr.termB)
 		if (!solution) return
@@ -245,6 +260,40 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void) {
 
 
 
+function createRoot(expr:RootExpr, replace:(val:Expr)=>void) {
+	const root = create("div")
+	root.className = "value root"
+
+	root.append(render(expr.termA, v => {
+		expr.termA = v
+		update()
+	}))
+
+	const btn = create("p")
+	btn.textContent = "√"
+	root.append(btn)
+
+	root.append(render(expr.termB, v => {
+		expr.termB = v
+		update()
+	}))
+
+	btn.addEventListener("click", e => {
+		e.preventDefault()
+		let res:Expr|undefined
+		for (const solution of sRoot) {
+			res = solution(expr.termA, expr.termB)
+			if (res) break
+		}
+		if (res) replace(res)
+	})
+
+	return root
+}
+
+
+
+
 function render(expr: Expr, replace:(val:Expr)=>void) {
 	//replace is passed through two functions
 	switch (expr.type) {
@@ -262,6 +311,9 @@ function render(expr: Expr, replace:(val:Expr)=>void) {
 
 		case "pow":
 			return createPower(expr, replace)
+
+		case "root":
+			return createRoot(expr, replace)
 
 		default:
 			const err = create("span")
