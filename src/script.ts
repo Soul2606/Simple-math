@@ -1,53 +1,114 @@
-import { create, get } from "./util.js";
+import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp } from "./types.js";
+import { create, get, walkJson } from "./util.js";
 
 
 
 const main = get("main")
 
+var formula:Expr = {
+	type:"add",
+	terms:[
+		{
+			type:"num",
+			value:1
+		},
+		{
+			type:"num",
+			value:1
+		},
+		{
+			type:"mul",
+			terms:[
+				{
+					type:"num",
+					value:2
+				},
+				{
+					type:"num",
+					value:3
+				},
+			]
+		},
+		{
+			type:"div",
+			termA:{
+				type:"num",
+				value:12
+			},
+			termB:{
+				type:"num",
+				value:4
+			},
+		},
+		{
+			type:"pow",
+			termA:{
+				type:"num",
+				value:2
+			},
+			termB:{
+				type:"num",
+				value:5
+			},
+		},
+	]
+}
+
+update()
+
+
+
+
+function update() {
+	function replace(value:Expr) {
+		formula = value
+		update()
+	}
+	main.replaceChildren(render(formula, replace))
+}
+
 
 
 
 function variadicOperation(
-	elements:Element[],
+	expr:VarOpp,
 	className:string,
 	symbol:string,
-	events:{
-		onClick?:(el:Element)=>void,
-		onSolve?:(a:Element, b:Element)=>Element|undefined
-	}
+	solve:(a:Expr, b:Expr)=>Expr|undefined,
+	replace:(val:Expr)=>void
 ) {
-	if (elements.length <= 1) console.warn("Too few elements")
+	const terms = expr.terms
+	if (terms.length <= 1) console.warn("Too few elements")
 	const root = create("div")
 	root.className = `value ${className}`
 
-	for (const [idx, el] of elements.entries()) {
-		root.append(el)
+	for (const [idx, term] of terms.entries()) {
+		root.append(render(term, v => {
+			terms[idx] = v
+			update()
+		}))
 
-		if (idx === elements.length - 1) continue
+		if (idx === terms.length - 1) continue
 
 		const p = create("p")
 		p.textContent = symbol
 
 		p.addEventListener("click", e => {
 			e.preventDefault()
-
-			if (events.onClick) events.onClick(p)
-			
-			const children = Array.from(root.children)
-			const idx = children.indexOf(p)
-			if (idx < 1) return
-			const a = children[idx-1]
-			const b = children[idx+1]
+			const a = terms[idx]
+			const b = terms[idx+1]
 			if (!a || !b) return
-			if (events.onSolve) {
-				const results = events.onSolve(a, b)
-				if (results == undefined) return
-				b.remove()
-				p.remove()
-				a.replaceWith(results)
-
-				prune()
+		
+			const results = solve(a, b)
+			if (results == undefined) return
+			if (terms.length <= 2) {
+				replace(results)
+			} else {
+				terms[idx] = results
+				terms.splice(idx + 1, 1)
+				update()
 			}
+			
 		})
 
 		root.append(p)
@@ -59,21 +120,32 @@ function variadicOperation(
 
 
 
-function binaryOperation(elementA:Element, elementB:Element, className:string, solve:(a:Element, b:Element)=>Element|undefined) {
+function binaryOperation(
+	expr:BinOpp,
+	className:string,
+	solve:(a:Expr, b:Expr)=>Expr|undefined,
+	replace:(val:Expr)=>void
+) {
 	const root = create("div")
 	root.className = "value " + className
 
-	root.append(elementA)
+	root.append(render(expr.termA, v => {
+		expr.termA = v
+		update()
+	}))
 
 	const line = create("hr")
 	line.addEventListener("click", () => {
-		const solution = solve(elementA, elementB)
+		const solution = solve(expr.termA, expr.termB)
 		if (!solution) return
-		root.replaceWith(solution)
+		replace(solution)
 	})
 	root.append(line)
 
-	root.append(elementB)
+	root.append(render(expr.termB, v => {
+		expr.termB = v
+		update()
+	}))
 
 	return root
 }
@@ -91,127 +163,109 @@ function createNumber(value:number) {
 
 
 
-function prune() {
-
-	for (const element of main.children) {
-		recurse(element)
-	}
-
-	function recurse(element:Element) {
-		if (element.classList.contains("addition")) {
-			basic(element)
-		} else if (element.classList.contains("multiplication")) {
-			basic(element)
-		}
-	}
-
-	function basic(element:Element) {
-		const values = Array.from(element.children).filter(child =>
-			child.classList.contains("value")
-		)
-		if (values.length === 1) {
-			element.replaceWith(values[0]!)
-		} else if (values.length === 0) {
-			console.warn("Element with no values");
-			element.remove()
-		} else {
-			for (const child of values) {
-				recurse(child)
-			}
-		}
-	}
-}
-
-
-
-
-function createAddition(elements:Element[]) {
+function createAddition(expr:AddExpr, replace:(val:Expr)=>void) {
 	return variadicOperation(
-		elements,
+		expr,
 		"addition",
 		"+",
-		{
-			onSolve(a, b) {
-				if (!a.classList.contains("number")) return
-				if (!b.classList.contains("number")) return
-				return createNumber(Number(a.textContent) + Number(b.textContent)) as Element
-			},
-		}
+		(a, b) => {
+			if (a.type !== "num") return
+			if (b.type !== "num") return
+			return {
+				type:"num",
+				value:a.value + b.value,
+			}
+		},
+		replace
 	)
 }
 
 
 
 
-function createMultiplication(elements:Element[]) {
+function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void) {
 	return variadicOperation(
-		elements,
+		expr,
 		"multiplication",
 		"*",
-		{
-			onSolve(a, b) {
-				if (!a.classList.contains("number")) return
-				if (!b.classList.contains("number")) return
-				return createNumber(Number(a.textContent) * Number(b.textContent)) as Element
-			},
-		}
+		(a, b) => {
+			if (a.type !== "num") return
+			if (b.type !== "num") return
+			return {
+				type:"num",
+				value:a.value * b.value,
+			}
+		},
+		replace
 	)
 }
 
 
 
 
-function createDivision(elementA:Element, elementB:Element) {
+function createDivision(expr:DivExpr, replace:(val:Expr)=>void) {
 	return binaryOperation(
-		elementA,
-		elementB,
+		expr,
 		"division",
-		(a,b) => {
-			if (!a.classList.contains("number")) return
-			if (!b.classList.contains("number")) return
-			const solution = Number(elementA.textContent) / Number(elementB.textContent)
+		(a, b) => {
+			if (a.type !== "num") return
+			if (b.type !== "num") return
+			const solution = a.value / b.value
 			if (!Number.isInteger(solution)) return
-			return createNumber(solution)
-		}
+			return {
+				type:"num",
+				value:solution,
+			}
+		},
+		replace
 	)
 }
 
 
 
 
-function createPower(elementA:Element, elementB:Element) {
+function createPower(expr:PowExpr, replace:(val:Expr)=>void) {
 	return binaryOperation(
-		elementA,
-		elementB,
+		expr,
 		"power",
-		(a,b) => {
-			if (!a.classList.contains("number")) return
-			if (!b.classList.contains("number")) return
-			const solution = Number(elementA.textContent) ** Number(elementB.textContent)
+		(a, b) => {
+			if (a.type !== "num") return
+			if (b.type !== "num") return
+			const solution = a.value ** b.value
 			if (!Number.isInteger(solution)) return
-			return createNumber(solution)
-		}
+			return {
+				type:"num",
+				value:solution,
+			}
+		},
+		replace
 	)
 }
 
 
 
 
-main.append(
-	createAddition([
-		createNumber(1),
-		createNumber(1),
-		createMultiplication([
-			createNumber(2),
-			createNumber(3)
-		]),
-		createDivision(
-			createNumber(12),
-			createNumber(4)
-		),
-		createPower(
-			createNumber(2),
-			createNumber(3)
-		)
-	])
-)
+function render(expr: Expr, replace:(val:Expr)=>void) {
+	//replace is passed through two functions
+	switch (expr.type) {
+		case "num":
+			return createNumber(expr.value)
+
+		case "add":
+			return createAddition(expr, replace)
+
+		case "mul":
+			return createMultiplication(expr, replace)
+
+		case "div":
+			return createDivision(expr, replace)
+
+		case "pow":
+			return createPower(expr, replace)
+
+		default:
+			const err = create("span")
+			err.textContent = "Error: not supported"
+			return err
+	}
+}
