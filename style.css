@@ -18,3 +18,10 @@ body{
 .root{
 	display: flex;
 }
+
+.parentheses{
+	border: solid black 3px;
+	border-radius: 15%;
+	border-top: none;
+	border-bottom: none;
+}

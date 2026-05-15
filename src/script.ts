@@ -1,12 +1,11 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
 import { create, get, removeAllChildren } from "./util.js";
-import { solutions as sRoot } from "./solutions/root.js";
-import { solutions as sDiv } from "./solutions/div.js";
-import { solutions as sPow } from "./solutions/pow.js";
+import * as solutions from "./solutions/api.js";
 
 
 
 const main = get("main")
+
 
 var formula:Expr = {
 	type:"add",
@@ -18,6 +17,19 @@ var formula:Expr = {
 		{
 			type:"num",
 			value:1
+		},
+		{
+			type:"mul",
+			terms:[
+				{
+					type:"num",
+					value:2
+				},
+				{
+					type:"num",
+					value:3
+				},
+			]
 		},
 		{
 			type:"mul",
@@ -88,7 +100,7 @@ function variadicOperation(
 	expr:VarOpp,
 	className:string,
 	symbol:string,
-	solve:Solution,
+	solve:(a:Expr, b:Expr)=>Expr[],
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
@@ -98,10 +110,17 @@ function variadicOperation(
 	root.className = `value ${className}`
 
 	for (const [idx, term] of terms.entries()) {
-		root.append(render(term, v => {
+
+		const el = render(term, v => {
 			terms[idx] = v
 			update()
-		}, dry))
+		}, dry)
+
+		if (precedence(expr) > precedence(term)) {
+			root.append(createParentheses(el))
+		} else {
+			root.append(el)
+		}
 
 		if (idx === terms.length - 1) continue
 
@@ -114,15 +133,16 @@ function variadicOperation(
 			const b = terms[idx+1]
 			if (!a || !b) return
 		
-			const results = solve(a, b)
-			if (results == undefined) return
-			if (terms.length <= 2) {
-				replace(results)
-			} else {
-				terms[idx] = results
-				terms.splice(idx + 1, 1)
-				update()
-			}
+			selectSolution(solve(a, b), ()=>{}, results=>{
+				if (terms.length <= 2) {
+					replace(results)
+				} else {
+					terms[idx] = results
+					terms.splice(idx + 1, 1)
+					update()
+				}
+			})
+				
 			
 		})
 
@@ -138,13 +158,13 @@ function variadicOperation(
 function binaryOperation(
 	expr:BinOpp,
 	className:string,
-	solutions:Solution[],
+	solutions:Expr[],
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
 	const root = create("div")
 	root.className = "value " + className
-
+ 
 	root.append(render(expr.termA, v => {
 		expr.termA = v
 		update()
@@ -155,10 +175,7 @@ function binaryOperation(
 	line.style.borderStyle = "solid"
 	line.style.borderWidth = "10px"
 	if (!dry) line.addEventListener("click", () => {
-		selectSolution(
-			solutions.map(f => f(expr.termA, expr.termB)),
-			replace
-		)
+		selectSolution(solutions, replace)
 	})
 	root.append(line)
 
@@ -188,14 +205,7 @@ function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
 		expr,
 		"addition",
 		"+",
-		(a, b) => {
-			if (a.type !== "num") return
-			if (b.type !== "num") return
-			return {
-				type:"num",
-				value:a.value + b.value,
-			}
-		},
+		solutions.add,
 		replace,
 		dry
 	)
@@ -209,14 +219,7 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 		expr,
 		"multiplication",
 		"*",
-		(a, b) => {
-			if (a.type !== "num") return
-			if (b.type !== "num") return
-			return {
-				type:"num",
-				value:a.value * b.value,
-			}
-		},
+		solutions.mul,
 		replace,
 		dry
 	)
@@ -229,7 +232,7 @@ function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return binaryOperation(
 		expr,
 		"division",
-		sDiv,
+		solutions.div(expr.termA, expr.termB),
 		replace,
 		dry
 	)
@@ -242,7 +245,7 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return binaryOperation(
 		expr,
 		"power",
-		sPow,
+		solutions.pow(expr.termA, expr.termB),
 		replace,
 		dry
 	)
@@ -271,7 +274,7 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 
 	if (!dry) btn.addEventListener("click", e => {
 		e.preventDefault()
-		selectSolution(sRoot.map(f => f(expr.termA, expr.termB)), replace)
+		selectSolution(solutions.root(expr.termA, expr.termB), replace)
 	})
 
 	return root
@@ -312,17 +315,18 @@ function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 
 const dialogue = get<HTMLDialogElement>("solution")
 const options = get("solutions")
-function selectSolution(solutions:(Expr|undefined)[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
-	const valid:Expr[] = solutions.filter(v => v !== undefined)
-	if (valid.length === 1) {
-		if (onSelect) onSelect(valid[0]!)
-		replace(valid[0]!)
+function selectSolution(solutions:Expr[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
+	const sol = solutions
+	if (sol.length === 0) return
+	if (sol.length === 1) {
+		if (onSelect) onSelect(sol[0]!)
+		replace(sol[0]!)
 		return
 	}
 	dialogue.showModal()
 	removeAllChildren(options)
-	for (const result of valid) {
-		const preview = render(result, ()=>{}, true)
+	for (const result of sol) {
+		const preview = render(result, ()=>{}, true) // render dry
 		preview.addEventListener("click", () => {
 			if (onSelect) onSelect(result)
 			replace(result)
@@ -330,6 +334,39 @@ function selectSolution(solutions:(Expr|undefined)[], replace:(val:Expr)=>void, 
 			dialogue.close()
 		})
 		options.append(preview)
+	}
+}
+
+
+
+
+function createParentheses(target:Element) {
+	const root = create("div")
+	root.className = "parentheses"
+
+	root.append(target)
+
+	return root
+}
+
+
+
+function precedence(expr:Expr) {
+	switch (expr.type) {
+		case "num":
+			return 999
+		case "add":
+			return 1
+		case "mul":
+			return 2
+		case "div":
+			return 2
+		case "pow":
+			return 3
+		case "root":
+			return 3
+		default:
+			return 0
 	}
 }
 
