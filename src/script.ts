@@ -124,7 +124,7 @@ function variadicOperation(
 
 		if (idx === terms.length - 1) continue
 
-		const p = create("p")
+		const p = create("span")
 		p.textContent = symbol
 
 		if (!dry) p.addEventListener("click", e => {
@@ -171,9 +171,7 @@ function binaryOperation(
 	}, dry))
 
 	const line = create("div")
-	line.style.borderColor = "black"
-	line.style.borderStyle = "solid"
-	line.style.borderWidth = "10px"
+	line.className = "fraction-line"
 	if (!dry) line.addEventListener("click", () => {
 		selectSolution(solutions, replace)
 	})
@@ -191,7 +189,7 @@ function binaryOperation(
 
 
 function createNumber(value:number) {
-	const root = create("p")
+	const root = create("span")
 	root.className = "value number"
 	root.textContent = String(value)
 	return root
@@ -263,7 +261,7 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 		update()
 	}, dry))
 
-	const btn = create("p")
+	const btn = create("span")
 	btn.textContent = "√"
 	root.append(btn)
 

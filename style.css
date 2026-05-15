@@ -1,17 +1,18 @@
 
 body{
 	font-size: xx-large;
+	text-align: center;
 }
 
 .addition{
 	display: flex;
-	align-content: center;
+	align-items: center;
 	gap: 5px;
 }
 
 .multiplication{
 	display: flex;
-	align-content: center;
+	align-items: center;
 	gap: 5px;
 }
 
@@ -24,4 +25,14 @@ body{
 	border-radius: 15%;
 	border-top: none;
 	border-bottom: none;
+}
+
+.division{
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.fraction-line{
+	border-top: solid black 5px;
 }
