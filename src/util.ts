@@ -55,16 +55,16 @@ export function same(a:Expr, b:Expr):boolean {
 	switch (a.type) {
 		case "num":
 			//@ts-ignore
-			return equalNum(a, b)
+			return sameNum(a, b)
 		case "add":
 		case "mul":
 			//@ts-ignore
-			return equalVariadic(a, b)
+			return sameVariadic(a, b)
 		case "div":
 		case "pow":
 		case "root":
 			//@ts-ignore
-			return equalBinary(a,b)
+			return sameBinary(a,b)
 	
 		default:
 			return false
@@ -74,20 +74,20 @@ export function same(a:Expr, b:Expr):boolean {
 
 
 
-function equalNum(a:NumExpr, b:NumExpr):boolean {
+function sameNum(a:NumExpr, b:NumExpr):boolean {
 	return a.value === b.value
 }
 
 
 
 
-function equalVariadic(a:VarOpp, b:VarOpp):boolean {
+function sameVariadic(a:VarOpp, b:VarOpp):boolean {
 	if (a.type !== b.type) return false
 	if (a.terms.length !== b.terms.length) return false
 	const used:number[] = []
 	return a.terms.every(av => {
 		return b.terms.some((bv, idx) => {
-			if (used.includes(idx)) return
+			if (used.includes(idx)) return false
 			if (same(av, bv)) {
 				used.push(idx)
 				return true
@@ -99,7 +99,7 @@ function equalVariadic(a:VarOpp, b:VarOpp):boolean {
 
 
 
-function equalBinary(a:BinOpp, b:BinOpp):boolean {
+function sameBinary(a:BinOpp, b:BinOpp):boolean {
 	if (a.type !== b.type) return false
 	return same(a.termA, b.termA) && same(a.termB, b.termB)
 }

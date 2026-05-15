@@ -20,7 +20,7 @@ export const solutions:SolutionDef[] = [
 		if (a.type !== "mul" || b.type !== "mul") return
 		if (a.terms.length !== 2 || b.terms.length !== 2) return
 		const termsA = a.terms as [Expr, Expr]
-		const termsB = a.terms as [Expr, Expr]
+		const termsB = b.terms as [Expr, Expr]
 		if (!same(termsA[1], termsB[1])) return
 
 		return mul(

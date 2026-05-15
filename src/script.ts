@@ -1,5 +1,5 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
-import { create, get, removeAllChildren } from "./util.js";
+import { add, create, get, mul, num, removeAllChildren } from "./util.js";
 import * as solutions from "./solutions/api.js";
 
 
@@ -7,78 +7,16 @@ import * as solutions from "./solutions/api.js";
 const main = get("main")
 
 
-var formula:Expr = {
-	type:"add",
-	terms:[
-		{
-			type:"num",
-			value:1
-		},
-		{
-			type:"num",
-			value:1
-		},
-		{
-			type:"mul",
-			terms:[
-				{
-					type:"num",
-					value:2
-				},
-				{
-					type:"num",
-					value:3
-				},
-			]
-		},
-		{
-			type:"mul",
-			terms:[
-				{
-					type:"num",
-					value:2
-				},
-				{
-					type:"num",
-					value:3
-				},
-			]
-		},
-		{
-			type:"div",
-			termA:{
-				type:"num",
-				value:12
-			},
-			termB:{
-				type:"num",
-				value:4
-			},
-		},
-		{
-			type:"pow",
-			termA:{
-				type:"num",
-				value:2
-			},
-			termB:{
-				type:"num",
-				value:5
-			},
-		},
-		{
-			type:"root",
-			termA:{
-				type:"num",
-				value:9
-			},
-			termB:{
-				type:"num",
-				value:2
-			},
-		},
-	]
-}
+var formula:Expr = add(
+	mul(
+		num(2),
+		num(1)
+	),
+	mul(
+		num(2),
+		num(6)
+	)
+)
 
 update()
 
