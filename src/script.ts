@@ -8,7 +8,7 @@ import { dev } from "./equations.js";
 const main = get("main")
 
 
-var formula:Expr = dev[0]
+var formula:Expr = dev[2]
 
 update()
 
@@ -86,33 +86,27 @@ function variadicOperation(
 
 
 function binaryOperation(
+	button:Element,
 	expr:BinOpp,
-	className:string,
 	solutions:Expr[],
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
-	const root = create("div")
-	root.className = "value " + className
- 
-	root.append(render(expr.termA, v => {
+	const a = render(expr.termA, v => {
 		expr.termA = v
 		update()
-	}, dry))
+	}, dry)
 
-	const line = create("div")
-	line.className = "fraction-line"
-	if (!dry) line.addEventListener("click", () => {
+	if (!dry) button.addEventListener("click", () => {
 		selectSolution(solutions, replace)
 	})
-	root.append(line)
 
-	root.append(render(expr.termB, v => {
+	const b = render(expr.termB, v => {
 		expr.termB = v
 		update()
-	}, dry))
+	}, dry)
 
-	return root
+	return {exprA:a, exprB:b}
 }
 
 
@@ -156,27 +150,50 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 
 
 
-function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean) {
-	return binaryOperation(
+function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
+	const root = create("div")
+	root.className = "value division"
+
+	const line = create("div")
+	line.className = "fraction-line"
+
+	const {exprA, exprB} = binaryOperation(
+		line,
 		expr,
-		"division",
 		solutions.div(expr.termA, expr.termB),
 		replace,
 		dry
 	)
+
+	root.append(exprA)
+	root.append(line)
+	root.append(exprB)
+
+	return root
 }
 
 
 
 
-function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean) {
-	return binaryOperation(
+function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
+	const root = create("div")
+	root.className = "value power"
+
+	const symbol = create("span")
+	symbol.textContent = "^"
+	const {exprA, exprB} = binaryOperation(
+		symbol,
 		expr,
-		"power",
 		solutions.pow(expr.termA, expr.termB),
 		replace,
 		dry
 	)
+
+	root.append(exprA)
+	root.append(symbol)
+	root.append(exprB)
+
+	return root
 }
 
 
@@ -186,24 +203,20 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 	const root = create("div")
 	root.className = "value root"
 
-	root.append(render(expr.termA, v => {
-		expr.termA = v
-		update()
-	}, dry))
-
-	const btn = create("span")
-	btn.textContent = "√"
-	root.append(btn)
-
-	root.append(render(expr.termB, v => {
-		expr.termB = v
-		update()
-	}, dry))
-
-	if (!dry) btn.addEventListener("click", e => {
-		e.preventDefault()
-		selectSolution(solutions.root(expr.termA, expr.termB), replace)
-	})
+	const symbol = create("span")
+	symbol.textContent = "√"
+	
+	const {exprA, exprB} = binaryOperation(
+		symbol,
+		expr,
+		solutions.root(expr.termA, expr.termB),
+		replace,
+		dry
+	)
+	
+	root.append(exprA)
+	root.append(symbol)
+	root.append(exprB)
 
 	return root
 }
