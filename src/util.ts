@@ -50,7 +50,7 @@ export function filterMap<R, T>(arr:T[], func:(val:T, idx:number)=>R|undefined) 
 
 
 
-export function equal(a:Expr, b:Expr):boolean {
+export function same(a:Expr, b:Expr):boolean {
 	if (b.type !== a.type) return false
 	switch (a.type) {
 		case "num":
@@ -88,7 +88,7 @@ function equalVariadic(a:VarOpp, b:VarOpp):boolean {
 	return a.terms.every(av => {
 		return b.terms.some((bv, idx) => {
 			if (used.includes(idx)) return
-			if (equal(av, bv)) {
+			if (same(av, bv)) {
 				used.push(idx)
 				return true
 			}
@@ -101,7 +101,7 @@ function equalVariadic(a:VarOpp, b:VarOpp):boolean {
 
 function equalBinary(a:BinOpp, b:BinOpp):boolean {
 	if (a.type !== b.type) return false
-	return equal(a.termA, b.termA) && equal(a.termB, b.termB)
+	return same(a.termA, b.termA) && same(a.termB, b.termB)
 }
 
 

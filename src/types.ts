@@ -46,3 +46,5 @@ export type RootExpr = {
 }
 
 export type Solution = (a:Expr, b:Expr)=>Expr|undefined
+
+export type SolutionDef = (a:Expr, b:Expr)=>Expr|Expr[]|undefined
