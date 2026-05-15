@@ -1,22 +1,14 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
 import { add, create, get, mul, num, removeAllChildren } from "./util.js";
 import * as solutions from "./solutions/api.js";
+import { dev } from "./equations.js";
 
 
 
 const main = get("main")
 
 
-var formula:Expr = add(
-	mul(
-		num(2),
-		num(1)
-	),
-	mul(
-		num(2),
-		num(6)
-	)
-)
+var formula:Expr = dev[0]
 
 update()
 

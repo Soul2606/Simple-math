@@ -1,5 +1,5 @@
 import type { SolutionDef } from "../types";
-import { add, same, mul, num, pow } from "../util.js";
+import { add, same, mul, num, pow, div } from "../util.js";
 
 export const solutions:SolutionDef[] = [
 	// num * num = num
@@ -12,6 +12,14 @@ export const solutions:SolutionDef[] = [
 		if (a.type === "num" && a.value === 0) return num(0)
 		if (b.type === "num" && b.value === 0) return num(0)
 		return
+	},
+	// a/b * c/d = (a*c)/(b*d)
+	(a,b) => {
+		if (a.type !== "div" || b.type !== "div") return
+		return div(
+			mul(a.termA, b.termA),
+			mul(a.termB, b.termB)
+		)
 	},
 	// x*x = x^2
 	(a,b) => {

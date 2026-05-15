@@ -1,0 +1,51 @@
+import { num, add, mul, div, pow, root } from "./util.js";
+
+export const dev = [
+	add(
+		num(1),
+		num(1)
+	),
+	add(
+		mul(
+			num(2),
+			num(1)
+		),
+		mul(
+			num(2),
+			num(6)
+		)
+	),
+	add(
+		num(1),
+		num(1),
+		num(2),
+		num(3),
+		mul(
+			num(2),
+			num(2),
+			num(3),
+		),
+		div(
+			num(6),
+			num(3)
+		),
+		pow(
+			num(2),
+			num(3)
+		),
+		root(
+			num(9),
+			num(2)
+		)
+	),
+	mul(
+		div(
+			num(1),
+			num(2)
+		),
+		div(
+			num(3),
+			num(2)
+		)
+	)
+] as const
