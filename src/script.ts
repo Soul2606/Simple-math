@@ -29,7 +29,7 @@ function update() {
 function variadicOperation(
 	expr:VarOpp,
 	className:string,
-	symbol:string,
+	button:(left:Expr,right:Expr)=>Element,
 	solve:(a:Expr, b:Expr)=>Expr[],
 	replace:(val:Expr)=>void,
 	dry:boolean
@@ -41,7 +41,9 @@ function variadicOperation(
 
 	for (const [idx, term] of terms.entries()) {
 
-		const el = render(term, v => {
+		const el = term.type === "num" && expr.type === "add"
+		? createNumber(Math.abs(term.value))
+		: render(term, v => {
 			terms[idx] = v
 			update()
 		}, dry)
@@ -54,8 +56,11 @@ function variadicOperation(
 
 		if (idx === terms.length - 1) continue
 
-		const p = create("span")
-		p.textContent = symbol
+		const a = terms[idx]
+		const b = terms[idx+1]
+		if (!a || !b) throw new Error("Missing left and right expression");
+		
+		const p = button(a, b)
 
 		if (!dry) p.addEventListener("click", e => {
 			e.preventDefault()
@@ -126,7 +131,11 @@ function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return variadicOperation(
 		expr,
 		"addition",
-		"+",
+		(left, right) => {
+			const span = create("span")
+			span.textContent = right.type === "num" && right.value < 0 ? "-" : "+"
+			return span
+		},
 		solutions.add,
 		replace,
 		dry
@@ -140,7 +149,11 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 	return variadicOperation(
 		expr,
 		"multiplication",
-		"*",
+		()=>{
+			const span = create("span")
+			span.textContent = "*"
+			return span
+		},
 		solutions.mul,
 		replace,
 		dry

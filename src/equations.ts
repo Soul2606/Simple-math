@@ -18,7 +18,7 @@ export const dev = [
 	add(
 		num(1),
 		num(1),
-		num(2),
+		num(-2),
 		num(3),
 		mul(
 			num(2),
