@@ -1,6 +1,8 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
-import { create, get } from "./util.js";
+import { create, get, removeAllChildren } from "./util.js";
 import { solutions as sRoot } from "./solutions/root.js";
+import { solutions as sDiv } from "./solutions/div.js";
+import { solutions as sPow } from "./solutions/pow.js";
 
 
 
@@ -87,7 +89,8 @@ function variadicOperation(
 	className:string,
 	symbol:string,
 	solve:Solution,
-	replace:(val:Expr)=>void
+	replace:(val:Expr)=>void,
+	dry:boolean
 ) {
 	const terms = expr.terms
 	if (terms.length <= 1) console.warn("Too few elements")
@@ -98,14 +101,14 @@ function variadicOperation(
 		root.append(render(term, v => {
 			terms[idx] = v
 			update()
-		}))
+		}, dry))
 
 		if (idx === terms.length - 1) continue
 
 		const p = create("p")
 		p.textContent = symbol
 
-		p.addEventListener("click", e => {
+		if (!dry) p.addEventListener("click", e => {
 			e.preventDefault()
 			const a = terms[idx]
 			const b = terms[idx+1]
@@ -135,8 +138,9 @@ function variadicOperation(
 function binaryOperation(
 	expr:BinOpp,
 	className:string,
-	solve:Solution,
-	replace:(val:Expr)=>void
+	solutions:Solution[],
+	replace:(val:Expr)=>void,
+	dry:boolean
 ) {
 	const root = create("div")
 	root.className = "value " + className
@@ -144,23 +148,24 @@ function binaryOperation(
 	root.append(render(expr.termA, v => {
 		expr.termA = v
 		update()
-	}))
+	}, dry))
 
 	const line = create("div")
 	line.style.borderColor = "black"
 	line.style.borderStyle = "solid"
 	line.style.borderWidth = "10px"
-	line.addEventListener("click", () => {
-		const solution = solve(expr.termA, expr.termB)
-		if (!solution) return
-		replace(solution)
+	if (!dry) line.addEventListener("click", () => {
+		selectSolution(
+			solutions.map(f => f(expr.termA, expr.termB)),
+			replace
+		)
 	})
 	root.append(line)
 
 	root.append(render(expr.termB, v => {
 		expr.termB = v
 		update()
-	}))
+	}, dry))
 
 	return root
 }
@@ -178,7 +183,7 @@ function createNumber(value:number) {
 
 
 
-function createAddition(expr:AddExpr, replace:(val:Expr)=>void) {
+function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return variadicOperation(
 		expr,
 		"addition",
@@ -191,14 +196,15 @@ function createAddition(expr:AddExpr, replace:(val:Expr)=>void) {
 				value:a.value + b.value,
 			}
 		},
-		replace
+		replace,
+		dry
 	)
 }
 
 
 
 
-function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void) {
+function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return variadicOperation(
 		expr,
 		"multiplication",
@@ -211,63 +217,48 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void) {
 				value:a.value * b.value,
 			}
 		},
-		replace
+		replace,
+		dry
 	)
 }
 
 
 
 
-function createDivision(expr:DivExpr, replace:(val:Expr)=>void) {
+function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return binaryOperation(
 		expr,
 		"division",
-		(a, b) => {
-			if (a.type !== "num") return
-			if (b.type !== "num") return
-			const solution = a.value / b.value
-			if (!Number.isInteger(solution)) return
-			return {
-				type:"num",
-				value:solution,
-			}
-		},
-		replace
+		sDiv,
+		replace,
+		dry
 	)
 }
 
 
 
 
-function createPower(expr:PowExpr, replace:(val:Expr)=>void) {
+function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean) {
 	return binaryOperation(
 		expr,
 		"power",
-		(a, b) => {
-			if (a.type !== "num") return
-			if (b.type !== "num") return
-			const solution = a.value ** b.value
-			if (!Number.isInteger(solution)) return
-			return {
-				type:"num",
-				value:solution,
-			}
-		},
-		replace
+		sPow,
+		replace,
+		dry
 	)
 }
 
 
 
 
-function createRoot(expr:RootExpr, replace:(val:Expr)=>void) {
+function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 	const root = create("div")
 	root.className = "value root"
 
 	root.append(render(expr.termA, v => {
 		expr.termA = v
 		update()
-	}))
+	}, dry))
 
 	const btn = create("p")
 	btn.textContent = "√"
@@ -276,16 +267,11 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void) {
 	root.append(render(expr.termB, v => {
 		expr.termB = v
 		update()
-	}))
+	}, dry))
 
-	btn.addEventListener("click", e => {
+	if (!dry) btn.addEventListener("click", e => {
 		e.preventDefault()
-		let res:Expr|undefined
-		for (const solution of sRoot) {
-			res = solution(expr.termA, expr.termB)
-			if (res) break
-		}
-		if (res) replace(res)
+		selectSolution(sRoot.map(f => f(expr.termA, expr.termB)), replace)
 	})
 
 	return root
@@ -294,26 +280,26 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void) {
 
 
 
-function render(expr: Expr, replace:(val:Expr)=>void) {
+function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
 			return createNumber(expr.value)
 
 		case "add":
-			return createAddition(expr, replace)
+			return createAddition(expr, replace, dry)
 
 		case "mul":
-			return createMultiplication(expr, replace)
+			return createMultiplication(expr, replace, dry)
 
 		case "div":
-			return createDivision(expr, replace)
+			return createDivision(expr, replace, dry)
 
 		case "pow":
-			return createPower(expr, replace)
+			return createPower(expr, replace, dry)
 
 		case "root":
-			return createRoot(expr, replace)
+			return createRoot(expr, replace, dry)
 
 		default:
 			const err = create("span")
@@ -321,3 +307,29 @@ function render(expr: Expr, replace:(val:Expr)=>void) {
 			return err
 	}
 }
+
+
+
+const dialogue = get<HTMLDialogElement>("solution")
+const options = get("solutions")
+function selectSolution(solutions:(Expr|undefined)[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
+	const valid:Expr[] = solutions.filter(v => v !== undefined)
+	if (valid.length === 1) {
+		if (onSelect) onSelect(valid[0]!)
+		replace(valid[0]!)
+		return
+	}
+	dialogue.showModal()
+	removeAllChildren(options)
+	for (const result of valid) {
+		const preview = render(result, ()=>{}, true)
+		preview.addEventListener("click", () => {
+			if (onSelect) onSelect(result)
+			replace(result)
+			removeAllChildren(options)
+			dialogue.close()
+		})
+		options.append(preview)
+	}
+}
+

@@ -1,12 +1,18 @@
 
+body{
+	font-size: xx-large;
+}
+
 .addition{
 	display: flex;
 	align-content: center;
+	gap: 5px;
 }
 
 .multiplication{
 	display: flex;
 	align-content: center;
+	gap: 5px;
 }
 
 .root{
