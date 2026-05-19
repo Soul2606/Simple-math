@@ -176,3 +176,18 @@ export function root(termA:Expr, termB:Expr):RootExpr {
 		termB
 	}
 }
+
+
+
+
+export function normalizedAll(expr: Expr): Expr {
+	if ("terms" in expr) expr = normalized(expr);
+	if ("terms" in expr) {
+		expr.terms = expr.terms.map(normalizedAll);
+	}
+	else if ("termA" in expr) {
+		expr.termA = normalizedAll(expr.termA);
+		expr.termB = normalizedAll(expr.termB);
+	}
+	return expr;
+}

@@ -1,5 +1,5 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
-import { add, create, get, mul, num, removeAllChildren } from "./util.js";
+import { add, create, get, mul, normalizedAll, num, removeAllChildren } from "./util.js";
 import * as solutions from "./solutions/api.js";
 import { dev } from "./equations.js";
 
@@ -8,7 +8,7 @@ import { dev } from "./equations.js";
 const main = get("main")
 
 
-var formula:Expr = dev[2]
+var formula:Expr = dev[4]
 
 update()
 
@@ -16,6 +16,9 @@ update()
 
 
 function update() {
+	formula = normalizedAll(formula)
+	console.log(JSON.stringify(formula));
+
 	function replace(value:Expr) {
 		formula = value
 		update()
@@ -30,7 +33,7 @@ function variadicOperation(
 	expr:VarOpp,
 	className:string,
 	button:(left:Expr,right:Expr)=>Element,
-	solve:(a:Expr, b:Expr)=>Expr[],
+	solve:Solution,
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
@@ -68,7 +71,7 @@ function variadicOperation(
 			const b = terms[idx+1]
 			if (!a || !b) return
 		
-			selectSolution(solve(a, b), ()=>{}, results=>{
+			selectExpression(solve(a, b), ()=>{}, results=>{
 				if (terms.length <= 2) {
 					replace(results)
 				} else {
@@ -93,7 +96,7 @@ function variadicOperation(
 function binaryOperation(
 	button:Element,
 	expr:BinOpp,
-	solutions:Expr[],
+	solve:Solution,
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
@@ -103,7 +106,7 @@ function binaryOperation(
 	}, dry)
 
 	if (!dry) button.addEventListener("click", () => {
-		selectSolution(solutions, replace)
+		selectExpression(solve(expr.termA, expr.termB), replace)
 	})
 
 	const b = render(expr.termB, v => {
@@ -173,7 +176,7 @@ function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTM
 	const {exprA, exprB} = binaryOperation(
 		line,
 		expr,
-		solutions.div(expr.termA, expr.termB),
+		solutions.div,
 		replace,
 		dry
 	)
@@ -197,7 +200,7 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 	const {exprA, exprB} = binaryOperation(
 		symbol,
 		expr,
-		solutions.pow(expr.termA, expr.termB),
+		solutions.pow,
 		replace,
 		dry
 	)
@@ -222,7 +225,7 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 	const {exprA, exprB} = binaryOperation(
 		symbol,
 		expr,
-		solutions.root(expr.termA, expr.termB),
+		solutions.root,
 		replace,
 		dry
 	)
@@ -269,17 +272,17 @@ function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 
 const dialogue = get<HTMLDialogElement>("solution")
 const options = get("solutions")
-function selectSolution(solutions:Expr[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
-	const sol = solutions
-	if (sol.length === 0) return
-	if (sol.length === 1) {
-		if (onSelect) onSelect(sol[0]!)
-		replace(sol[0]!)
+function selectExpression(expressions:Expr[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
+	const exps = expressions
+	if (exps.length === 0) return
+	if (exps.length === 1) {
+		if (onSelect) onSelect(exps[0]!)
+		replace(exps[0]!)
 		return
 	}
 	dialogue.showModal()
 	removeAllChildren(options)
-	for (const result of sol) {
+	for (const result of exps) {
 		const preview = render(result, ()=>{}, true) // render dry
 		preview.addEventListener("click", () => {
 			if (onSelect) onSelect(result)

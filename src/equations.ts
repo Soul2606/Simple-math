@@ -47,5 +47,29 @@ export const dev = [
 			num(3),
 			num(2)
 		)
+	),
+	// Test. Very bad Structure
+	add(
+		num(1),
+		num(2),
+		add(
+			num(1),
+			add(
+				num(1),
+				num(1)
+			)
+		),
+		div(
+			add(add(num(1))),
+			add(num(1))
+		),
+		mul(
+			num(5),
+			mul(
+				num(1),
+				num(2)
+			),
+			add(add(num(3)))
+		)
 	)
 ] as const
