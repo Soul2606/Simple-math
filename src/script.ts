@@ -71,11 +71,11 @@ function variadicOperation(
 			const b = terms[idx+1]
 			if (!a || !b) return
 		
-			selectExpression(solve(a, b), ()=>{}, results=>{
+			selectExpression(solve(a, b), sel => {
 				if (terms.length <= 2) {
-					replace(results)
+					replace(sel)
 				} else {
-					terms[idx] = results
+					terms[idx] = sel
 					terms.splice(idx + 1, 1)
 					update()
 				}
@@ -106,7 +106,9 @@ function binaryOperation(
 	}, dry)
 
 	if (!dry) button.addEventListener("click", () => {
-		selectExpression(solve(expr.termA, expr.termB), replace)
+		selectExpression(solve(expr.termA, expr.termB), sel => {
+			replace(sel)
+		})
 	})
 
 	const b = render(expr.termB, v => {
@@ -270,23 +272,25 @@ function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 
 
 
+
 const dialogue = get<HTMLDialogElement>("solution")
 const options = get("solutions")
-function selectExpression(expressions:Expr[], replace:(val:Expr)=>void, onSelect?:(sel:Expr)=>void) {
+function selectExpression(expressions:Expr[], onSelect:(sel:Expr)=>void) {
 	const exps = expressions
+
 	if (exps.length === 0) return
 	if (exps.length === 1) {
-		if (onSelect) onSelect(exps[0]!)
-		replace(exps[0]!)
+		onSelect(exps[0]!)
 		return
 	}
+
 	dialogue.showModal()
 	removeAllChildren(options)
+
 	for (const result of exps) {
 		const preview = render(result, ()=>{}, true) // render dry
 		preview.addEventListener("click", () => {
-			if (onSelect) onSelect(result)
-			replace(result)
+			onSelect(result)
 			removeAllChildren(options)
 			dialogue.close()
 		})
@@ -305,6 +309,7 @@ function createParentheses(target:Element) {
 
 	return root
 }
+
 
 
 
