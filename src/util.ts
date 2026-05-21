@@ -191,3 +191,37 @@ export function normalizedAll(expr: Expr): Expr {
 	}
 	return expr;
 }
+
+
+
+
+function getFactors(num:number) {
+	const factors:number[] = [];
+	// Loop up to the number itself
+	for (let i = 1; i <= num; i++) {
+		if (num % i === 0) {
+			factors.push(i);
+		}
+	}
+	return factors;
+}
+
+
+
+
+export function primeFactorization(num:number) {
+	const factors:number[] = [];
+	let divisor = 2;
+
+	while (num >= 2) {
+		if (num % divisor === 0) {
+			factors.push(divisor);
+			num = num / divisor;
+		} else {
+			divisor++;
+		}
+	}
+	return factors;
+}
+
+

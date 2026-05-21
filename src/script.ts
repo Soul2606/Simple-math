@@ -1,7 +1,8 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
-import { add, create, get, mul, normalizedAll, num, removeAllChildren } from "./util.js";
+import { add, create, filterMap, get, mul, normalizedAll, num, removeAllChildren } from "./util.js";
 import * as solutions from "./solutions/api.js";
 import { dev } from "./equations.js";
+import { transformations } from "./transformation.js";
 
 
 
@@ -32,59 +33,65 @@ function update() {
 function variadicOperation(
 	expr:VarOpp,
 	className:string,
-	button:(left:Expr,right:Expr)=>Element,
+	button:(left:Expr|undefined,right:Expr|undefined)=>Element|undefined,
 	solve:Solution,
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
 	const terms = expr.terms
 	if (terms.length <= 1) console.warn("Too few elements")
+
 	const root = create("div")
 	root.className = `value ${className}`
 
 	for (const [idx, term] of terms.entries()) {
 
 		const el = term.type === "num" && expr.type === "add"
-		? createNumber(Math.abs(term.value))
+		? createNumber(
+			term.value,
+			v => {
+				terms[idx] = v
+				update()
+			},
+			Math.abs(term.value)
+		)
 		: render(term, v => {
 			terms[idx] = v
 			update()
 		}, dry)
+
+		const a = terms[idx-1]
+		const b = terms[idx]
+		
+		
+		const p = button(a, b)
+		if (p) {
+			if (!dry) p.addEventListener("click", e => {
+				e.preventDefault()
+				if (a === undefined || b === undefined) return
+			
+				selectExpression(solve(a, b), sel => {
+					if (terms.length <= 2) {
+						replace(sel)
+					} else {
+						terms[idx-1] = sel
+						terms.splice(idx, 1)
+						update()
+					}
+				})
+					
+				
+			})
+	
+			root.append(p)
+		}
+		
 
 		if (precedence(expr) > precedence(term)) {
 			root.append(createParentheses(el))
 		} else {
 			root.append(el)
 		}
-
-		if (idx === terms.length - 1) continue
-
-		const a = terms[idx]
-		const b = terms[idx+1]
-		if (!a || !b) throw new Error("Missing left and right expression");
-		
-		const p = button(a, b)
-
-		if (!dry) p.addEventListener("click", e => {
-			e.preventDefault()
-			const a = terms[idx]
-			const b = terms[idx+1]
-			if (!a || !b) return
-		
-			selectExpression(solve(a, b), sel => {
-				if (terms.length <= 2) {
-					replace(sel)
-				} else {
-					terms[idx] = sel
-					terms.splice(idx + 1, 1)
-					update()
-				}
-			})
-				
-			
-		})
-
-		root.append(p)
 	}
 
 	return root
@@ -122,10 +129,22 @@ function binaryOperation(
 
 
 
-function createNumber(value:number) {
+function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:number) {
 	const root = create("span")
 	root.className = "value number"
-	root.textContent = String(value)
+	root.textContent = renderValue === undefined ? String(value) : String(renderValue)
+
+	root.addEventListener("click", () => {
+		selectExpression(
+			filterMap(transformations, f => {
+				return f(value)
+			}),
+			sel => {
+				replace(sel)
+			}
+		)
+	})
+
 	return root
 }
 
@@ -137,9 +156,15 @@ function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
 		expr,
 		"addition",
 		(left, right) => {
-			const span = create("span")
-			span.textContent = right.type === "num" && right.value < 0 ? "-" : "+"
-			return span
+			if (!right) return
+			if (
+				right.type === "num" && right.value < 0
+				|| left
+			) {
+				const span = create("span")
+				span.textContent = right.type === "num" && right.value < 0 ? "-" : "+"
+				return span
+			}
 		},
 		solutions.add,
 		replace,
@@ -154,7 +179,8 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 	return variadicOperation(
 		expr,
 		"multiplication",
-		()=>{
+		(left, right)=>{
+			if (!left || !right) return
 			const span = create("span")
 			span.textContent = "*"
 			return span
@@ -246,7 +272,7 @@ function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
-			return createNumber(expr.value)
+			return createNumber(expr.value, replace)
 
 		case "add":
 			return createAddition(expr, replace, dry)

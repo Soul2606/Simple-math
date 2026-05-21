@@ -1,14 +1,20 @@
 import type { Expr, NumExpr } from "./types"
-import { add, num } from "./util"
+import { add, mul, num, primeFactorization } from "./util.js"
 
-type Trans = (val:number)=>Expr|undefined
+type Trans = (x:number)=>Expr|undefined
 
 export const transformations:Trans[] = [
 	// x = (x-1) + 1
-	val => {
+	x => {
 		return add(
-			num(val - 1),
+			num(x - 1),
 			num(1)
+		)
+	},
+	// Factor
+	x => {
+		return mul(
+			...primeFactorization(x).map(num)
 		)
 	},
 ]
