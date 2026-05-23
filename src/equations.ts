@@ -1,3 +1,4 @@
+import type { Expr } from "./types.js";
 import { num, add, mul, div, pow, root } from "./util.js";
 
 export const dev = [
@@ -73,3 +74,31 @@ export const dev = [
 		)
 	)
 ] as const
+
+type Level = {
+	equation:Expr
+	complexityLimit:number,
+	whitelist:(Expr["type"])[]
+}
+
+export const levels:Level[] = [
+	{
+		equation:add(
+			num(1),
+			num(1)
+		),
+		complexityLimit:3,
+		whitelist:["num", "add"]
+	},
+	{
+		equation:pow(
+			add(
+				num(6),
+				num(6)
+			),
+			num(2)
+		),
+		complexityLimit:3,
+		whitelist:["num", "add"]
+	},
+]
