@@ -8,8 +8,8 @@ import { transformations } from "./transformation.js";
 
 const main = get("main")
 
-
-var formula:Expr = dev[4]
+const url = new URLSearchParams(window.location.search)
+var formula:Expr = dev[Number(url.get("level"))] ?? num(0)
 
 update()
 
