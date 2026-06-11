@@ -1,5 +1,5 @@
 import type { AddExpr, BinOpp, DivExpr, Expr, MulExpr, PowExpr, VarOpp, Solution, RootExpr } from "./types.js";
-import { add, create, filterMap, get, mul, normalizedAll, num, removeAllChildren } from "./util.js";
+import { add, addDragEventListener, create, filterMap, get, moveArrayItem, mul, normalizedAll, num, removeAllChildren } from "./util.js";
 import * as solutions from "./solutions/api.js";
 import { dev } from "./equations.js";
 import { transformations } from "./transformation.js";
@@ -29,6 +29,17 @@ function update() {
 
 
 
+
+var dragging:undefined|{
+	draggedIdx:number
+	owner:Expr
+}
+
+const draggingDisplay = get("dragging")
+window.addEventListener("mousemove", e => {
+	draggingDisplay.style.top  = String(e.pageY)
+	draggingDisplay.style.left = String(e.pageX)
+})
 
 function variadicOperation(
 	expr:VarOpp,
@@ -68,6 +79,7 @@ function variadicOperation(
 		if (p) {
 			if (!dry) p.addEventListener("click", e => {
 				e.preventDefault()
+				e.stopPropagation()
 				if (a === undefined || b === undefined) return
 			
 				selectExpression(solve(a, b), sel => {
@@ -92,6 +104,24 @@ function variadicOperation(
 		} else {
 			root.append(el)
 		}
+
+		addDragEventListener(el, () => {
+			dragging = {
+				draggedIdx:idx,
+				owner:expr
+			}
+			removeAllChildren(draggingDisplay)
+			draggingDisplay.append(el.cloneNode(true))
+		})
+
+		el.addEventListener("click", e => {
+			if (!dragging) return
+			if (dragging.owner !== expr) return
+			expr.terms = moveArrayItem(expr.terms, dragging.draggedIdx, idx)
+			dragging = undefined
+			removeAllChildren(draggingDisplay)
+			update()
+		}) 
 	}
 
 	return root
@@ -112,7 +142,8 @@ function binaryOperation(
 		update()
 	}, dry)
 
-	if (!dry) button.addEventListener("click", () => {
+	if (!dry) button.addEventListener("click", e => {
+		e.stopPropagation()
 		selectExpression(solve(expr.termA, expr.termB), sel => {
 			replace(sel)
 		})
@@ -129,12 +160,15 @@ function binaryOperation(
 
 
 
-function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:number) {
+function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:number, dry = false) {
 	const root = create("span")
-	root.className = "value number"
+	root.className = "value number noselect"
 	root.textContent = renderValue === undefined ? String(value) : String(renderValue)
 
-	root.addEventListener("click", () => {
+	if (!dry) root.addEventListener("click", e => {
+		// If you swap the order of these two following lines. Then the dragging feature will break for deep expressions.
+		if (dragging) return
+		e.stopPropagation()
 		selectExpression(
 			filterMap(transformations, f => {
 				return f(value)
@@ -272,7 +306,7 @@ function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
-			return createNumber(expr.value, replace)
+			return createNumber(expr.value, replace, undefined, dry)
 
 		case "add":
 			return createAddition(expr, replace, dry)
@@ -315,7 +349,8 @@ function selectExpression(expressions:Expr[], onSelect:(sel:Expr)=>void) {
 
 	for (const result of exps) {
 		const preview = render(result, ()=>{}, true) // render dry
-		preview.addEventListener("click", () => {
+		preview.addEventListener("click", e => {
+			e.stopPropagation()
 			onSelect(result)
 			removeAllChildren(options)
 			dialogue.close()

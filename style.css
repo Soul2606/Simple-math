@@ -38,3 +38,15 @@ main{
 .fraction-line{
 	border-top: solid black 5px;
 }
+
+.noselect {
+  -webkit-user-select: none; /* Safari */
+  -ms-user-select: none;     /* IE 10 and IE 11 */
+  user-select: none;         /* Standard syntax for modern browsers */
+}
+
+#dragging{
+	pointer-events: none;
+	position: fixed;
+}
+

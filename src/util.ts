@@ -51,21 +51,19 @@ export function filterMap<R, T>(arr:T[], func:(val:T, idx:number)=>R|undefined) 
 
 
 export function same(a:Expr, b:Expr):boolean {
-	if (b.type !== a.type) return false
 	switch (a.type) {
 		case "num":
-			//@ts-ignore
+			if (b.type !== a.type) return false
 			return sameNum(a, b)
 		case "add":
 		case "mul":
-			//@ts-ignore
+			if (b.type !== a.type) return false
 			return sameVariadic(a, b)
 		case "div":
 		case "pow":
 		case "root":
-			//@ts-ignore
+			if (b.type !== a.type) return false
 			return sameBinary(a,b)
-	
 		default:
 			return false
 	}
@@ -224,4 +222,39 @@ export function primeFactorization(num:number) {
 	return factors;
 }
 
+
+
+
+export function addDragEventListener(
+	element:Element,
+	onBeginDrag:(e:Event)=>void,
+	onMousedown?:(e:Event)=>void
+) {
+	let down = false
+	element.addEventListener("mousedown", e => {
+		if (onMousedown) onMousedown(e)
+		down = true
+	})
+	element.addEventListener("mouseup", () => {
+		down = false
+	})
+	element.addEventListener("mouseleave", e => {
+		if (!down) return
+		onBeginDrag(e)
+		down = false
+	})
+}
+
+
+
+
+export function moveArrayItem<T>(arr:T[], from:number, to:number) {
+	const copy = [...arr]
+
+	const [item] = copy.splice(from, 1)
+	if (item === undefined) return copy
+	copy.splice(to, 0, item)
+
+	return copy
+}
 
