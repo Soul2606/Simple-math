@@ -2,6 +2,10 @@
 main{
 	font-size: xx-large;
 	text-align: center;
+	display: flex;
+	align-content: space-around;
+	justify-content: center;
+	width: 100%;
 }
 
 .addition{
@@ -48,5 +52,9 @@ main{
 #dragging{
 	pointer-events: none;
 	position: fixed;
+}
+
+.selected{
+	background-color: gray;
 }
 

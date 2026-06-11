@@ -54,6 +54,7 @@ function variadicOperation(
 
 	const root = create("div")
 	root.className = `value ${className}`
+	exprEvents(root)
 
 	for (const [idx, term] of terms.entries()) {
 
@@ -133,10 +134,15 @@ function variadicOperation(
 function binaryOperation(
 	button:Element,
 	expr:BinOpp,
+	className:string,
 	solve:Solution,
 	replace:(val:Expr)=>void,
 	dry:boolean
 ) {
+	const root = create("div")
+	root.className = "value " + className
+	exprEvents(root)
+
 	const a = render(expr.termA, v => {
 		expr.termA = v
 		update()
@@ -154,7 +160,7 @@ function binaryOperation(
 		update()
 	}, dry)
 
-	return {exprA:a, exprB:b}
+	return {root, exprA:a, exprB:b}
 }
 
 
@@ -164,6 +170,7 @@ function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:numbe
 	const root = create("span")
 	root.className = "value number noselect"
 	root.textContent = renderValue === undefined ? String(value) : String(renderValue)
+	exprEvents(root)
 
 	if (!dry) root.addEventListener("click", e => {
 		// If you swap the order of these two following lines. Then the dragging feature will break for deep expressions.
@@ -229,15 +236,14 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 
 
 function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
-	const root = create("div")
-	root.className = "value division"
 
 	const line = create("div")
 	line.className = "fraction-line"
 
-	const {exprA, exprB} = binaryOperation(
+	const {root, exprA, exprB} = binaryOperation(
 		line,
 		expr,
+		"division",
 		solutions.div,
 		replace,
 		dry
@@ -254,14 +260,12 @@ function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTM
 
 
 function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
-	const root = create("div")
-	root.className = "value power"
-
 	const symbol = create("span")
 	symbol.textContent = "^"
-	const {exprA, exprB} = binaryOperation(
+	const {root, exprA, exprB} = binaryOperation(
 		symbol,
 		expr,
+		"power",
 		solutions.pow,
 		replace,
 		dry
@@ -277,16 +281,14 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 
 
 
-function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
-	const root = create("div")
-	root.className = "value root"
-
+function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
 	const symbol = create("span")
 	symbol.textContent = "√"
 	
-	const {exprA, exprB} = binaryOperation(
+	const {root, exprA, exprB} = binaryOperation(
 		symbol,
 		expr,
+		"root",
 		solutions.root,
 		replace,
 		dry
@@ -302,7 +304,7 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean) {
 
 
 
-function render(expr: Expr, replace:(val:Expr)=>void, dry = false) {
+function render(expr: Expr, replace:(val:Expr)=>void, dry = false):Element {
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
@@ -391,5 +393,19 @@ function precedence(expr:Expr) {
 		default:
 			return 0
 	}
+}
+
+
+
+
+var selected:undefined|HTMLElement
+
+function exprEvents(exprEl:HTMLElement) {
+	exprEl.addEventListener("mouseover", e => {
+		e.stopPropagation()
+		if (selected) selected.classList.remove("selected")
+		exprEl.classList.add("selected")
+		selected = exprEl
+	})
 }
 
