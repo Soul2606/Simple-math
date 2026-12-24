@@ -232,6 +232,7 @@ export function addDragEventListener(
 ) {
 	let down = false
 	element.addEventListener("mousedown", e => {
+		e.stopPropagation()
 		if (onMousedown) onMousedown(e)
 		down = true
 	})

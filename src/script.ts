@@ -32,7 +32,7 @@ function update() {
 
 var dragging:undefined|{
 	draggedIdx:number
-	owner:Expr
+	owner:HTMLElement
 }
 
 const draggingDisplay = get("dragging")
@@ -112,17 +112,17 @@ function variadicOperation(
 		addDragEventListener(el, () => {
 			dragging = {
 				draggedIdx:idx,
-				owner:expr
+				owner:root
 			}
 			removeAllChildren(draggingDisplay)
-			const clone = el.cloneNode(true) as Element
+			const clone = render(term, ()=>{}).cloneNode(true) as Element
 			clone.classList.remove("selected")
 			draggingDisplay.append(clone)
 		})
 
 		el.addEventListener("click", e => {
 			if (!dragging) return
-			if (dragging.owner !== expr) return
+			if (dragging.owner !== root) return
 			expr.terms = moveArrayItem(expr.terms, dragging.draggedIdx, idx)
 			dragging = undefined
 			removeAllChildren(draggingDisplay)
@@ -410,6 +410,7 @@ function initialize(exprEl:HTMLElement) {
 	initialized.add(exprEl)
 	
 	exprEl.addEventListener("mouseover", e => {
+		if (dragging && !Array.from(dragging.owner.children).includes(exprEl)) return
 		e.stopPropagation()
 		if (selected) selected.classList.remove("selected")
 		exprEl.classList.add("selected")
