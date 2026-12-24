@@ -81,6 +81,7 @@ function variadicOperation(
 		const p = button(a, b)
 		if (p) {
 			p.addEventListener("click", e => {
+				if (dragging) return
 				e.preventDefault()
 				e.stopPropagation()
 				if (a === undefined || b === undefined) return
@@ -149,6 +150,7 @@ function binaryOperation(
 	})
 
 	button.addEventListener("click", e => {
+		if (dragging) return
 		e.stopPropagation()
 		selectExpression(solve(expr.termA, expr.termB), sel => {
 			replace(sel)
