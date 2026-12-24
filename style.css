@@ -52,6 +52,8 @@ main{
 #dragging{
 	pointer-events: none;
 	position: fixed;
+	background-color: aquamarine;
+	font-size: xx-large;
 }
 
 .selected{

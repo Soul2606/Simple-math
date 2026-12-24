@@ -115,7 +115,9 @@ function variadicOperation(
 				owner:expr
 			}
 			removeAllChildren(draggingDisplay)
-			draggingDisplay.append(el.cloneNode(true))
+			const clone = el.cloneNode(true) as Element
+			clone.classList.remove("selected")
+			draggingDisplay.append(clone)
 		})
 
 		el.addEventListener("click", e => {
