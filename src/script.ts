@@ -11,7 +11,7 @@ const main = get("main")
 const url = new URLSearchParams(window.location.search)
 var formula:Expr = dev[Number(url.get("level"))] ?? num(0)
 
-update()
+
 
 
 
@@ -53,23 +53,26 @@ function variadicOperation(
 
 	const root = create("div")
 	root.className = `value ${className}`
-	exprEvents(root)
 
 	for (const [idx, term] of terms.entries()) {
 
-		const el = term.type === "num" && expr.type === "add"
-		? createNumber(
-			term.value,
-			v => {
+		let el
+		if (term.type === "num" && expr.type === "add") {
+			el = createNumber(
+				term.value,
+				v => {
+					terms[idx] = v
+					update()
+				},
+				Math.abs(term.value)
+			)
+			initialize(el)
+		} else {
+			el = render(term, v => {
 				terms[idx] = v
 				update()
-			},
-			Math.abs(term.value)
-		)
-		: render(term, v => {
-			terms[idx] = v
-			update()
-		})
+			})
+		}
 
 		const a = terms[idx-1]
 		const b = terms[idx]
@@ -139,7 +142,6 @@ function binaryOperation(
 ) {
 	const root = create("div")
 	root.className = "value " + className
-	exprEvents(root)
 
 	const a = render(expr.termA, v => {
 		expr.termA = v
@@ -168,7 +170,6 @@ function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:numbe
 	const root = create("span")
 	root.className = "value number noselect"
 	root.textContent = renderValue === undefined ? String(value) : String(renderValue)
-	exprEvents(root)
 
 	root.addEventListener("click", e => {
 		// If you swap the order of these two following lines. Then the dragging feature will break for deep expressions.
@@ -298,31 +299,37 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void):HTMLDivElement {
 
 
 function render(expr: Expr, replace:(val:Expr)=>void):Element {
+	let exprEl
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
-			return createNumber(expr.value, replace, undefined)
-
+			exprEl = createNumber(expr.value, replace, undefined)
+			break
 		case "add":
-			return createAddition(expr, replace)
-
+			exprEl = createAddition(expr, replace)
+			break
 		case "mul":
-			return createMultiplication(expr, replace)
-
+			exprEl = createMultiplication(expr, replace)
+			break
 		case "div":
-			return createDivision(expr, replace)
-
+			exprEl = createDivision(expr, replace)
+			break
 		case "pow":
-			return createPower(expr, replace)
-
+			exprEl = createPower(expr, replace)
+			break
 		case "root":
-			return createRoot(expr, replace)
-
+			exprEl = createRoot(expr, replace)
+			break
 		default:
 			const err = create("span")
 			err.textContent = "Error: not supported"
-			return err
+			exprEl = err
+			break
 	}
+
+	initialize(exprEl)
+
+	return exprEl
 }
 
 
@@ -392,8 +399,12 @@ function precedence(expr:Expr) {
 
 
 var selected:undefined|HTMLElement
+const initialized = new WeakSet<HTMLElement>()
 
-function exprEvents(exprEl:HTMLElement) {
+function initialize(exprEl:HTMLElement) {
+	if (initialized.has(exprEl)) throw new Error("Already initialized");
+	initialized.add(exprEl)
+	
 	exprEl.addEventListener("mouseover", e => {
 		e.stopPropagation()
 		if (selected) selected.classList.remove("selected")
@@ -402,3 +413,7 @@ function exprEvents(exprEl:HTMLElement) {
 	})
 }
 
+
+
+// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! update() must be called last !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+update()
