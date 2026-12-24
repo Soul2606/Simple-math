@@ -37,8 +37,8 @@ var dragging:undefined|{
 
 const draggingDisplay = get("dragging")
 window.addEventListener("mousemove", e => {
-	draggingDisplay.style.top  = String(e.pageY)
-	draggingDisplay.style.left = String(e.pageX)
+	draggingDisplay.style.top  = String(e.y) + "px"
+	draggingDisplay.style.left = String(e.x) + "px"
 })
 
 function variadicOperation(
@@ -46,8 +46,7 @@ function variadicOperation(
 	className:string,
 	button:(left:Expr|undefined,right:Expr|undefined)=>Element|undefined,
 	solve:Solution,
-	replace:(val:Expr)=>void,
-	dry:boolean
+	replace:(val:Expr)=>void
 ) {
 	const terms = expr.terms
 	if (terms.length <= 1) console.warn("Too few elements")
@@ -70,7 +69,7 @@ function variadicOperation(
 		: render(term, v => {
 			terms[idx] = v
 			update()
-		}, dry)
+		})
 
 		const a = terms[idx-1]
 		const b = terms[idx]
@@ -78,7 +77,7 @@ function variadicOperation(
 		
 		const p = button(a, b)
 		if (p) {
-			if (!dry) p.addEventListener("click", e => {
+			p.addEventListener("click", e => {
 				e.preventDefault()
 				e.stopPropagation()
 				if (a === undefined || b === undefined) return
@@ -136,8 +135,7 @@ function binaryOperation(
 	expr:BinOpp,
 	className:string,
 	solve:Solution,
-	replace:(val:Expr)=>void,
-	dry:boolean
+	replace:(val:Expr)=>void
 ) {
 	const root = create("div")
 	root.className = "value " + className
@@ -146,9 +144,9 @@ function binaryOperation(
 	const a = render(expr.termA, v => {
 		expr.termA = v
 		update()
-	}, dry)
+	})
 
-	if (!dry) button.addEventListener("click", e => {
+	button.addEventListener("click", e => {
 		e.stopPropagation()
 		selectExpression(solve(expr.termA, expr.termB), sel => {
 			replace(sel)
@@ -158,7 +156,7 @@ function binaryOperation(
 	const b = render(expr.termB, v => {
 		expr.termB = v
 		update()
-	}, dry)
+	})
 
 	return {root, exprA:a, exprB:b}
 }
@@ -166,13 +164,13 @@ function binaryOperation(
 
 
 
-function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:number, dry = false) {
+function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:number) {
 	const root = create("span")
 	root.className = "value number noselect"
 	root.textContent = renderValue === undefined ? String(value) : String(renderValue)
 	exprEvents(root)
 
-	if (!dry) root.addEventListener("click", e => {
+	root.addEventListener("click", e => {
 		// If you swap the order of these two following lines. Then the dragging feature will break for deep expressions.
 		if (dragging) return
 		e.stopPropagation()
@@ -192,7 +190,7 @@ function createNumber(value:number, replace:(val:Expr)=>void, renderValue?:numbe
 
 
 
-function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
+function createAddition(expr:AddExpr, replace:(val:Expr)=>void) {
 	return variadicOperation(
 		expr,
 		"addition",
@@ -208,15 +206,14 @@ function createAddition(expr:AddExpr, replace:(val:Expr)=>void, dry:boolean) {
 			}
 		},
 		solutions.add,
-		replace,
-		dry
+		replace
 	)
 }
 
 
 
 
-function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolean) {
+function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void) {
 	return variadicOperation(
 		expr,
 		"multiplication",
@@ -227,15 +224,14 @@ function createMultiplication(expr:MulExpr, replace:(val:Expr)=>void, dry:boolea
 			return span
 		},
 		solutions.mul,
-		replace,
-		dry
+		replace
 	)
 }
 
 
 
 
-function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
+function createDivision(expr:DivExpr, replace:(val:Expr)=>void):HTMLDivElement {
 
 	const line = create("div")
 	line.className = "fraction-line"
@@ -245,8 +241,7 @@ function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTM
 		expr,
 		"division",
 		solutions.div,
-		replace,
-		dry
+		replace
 	)
 
 	root.append(exprA)
@@ -259,7 +254,7 @@ function createDivision(expr:DivExpr, replace:(val:Expr)=>void, dry:boolean):HTM
 
 
 
-function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
+function createPower(expr:PowExpr, replace:(val:Expr)=>void):HTMLDivElement {
 	const symbol = create("span")
 	symbol.textContent = "^"
 	const {root, exprA, exprB} = binaryOperation(
@@ -267,8 +262,7 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 		expr,
 		"power",
 		solutions.pow,
-		replace,
-		dry
+		replace
 	)
 
 	root.append(exprA)
@@ -281,7 +275,7 @@ function createPower(expr:PowExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 
 
 
-function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDivElement {
+function createRoot(expr:RootExpr, replace:(val:Expr)=>void):HTMLDivElement {
 	const symbol = create("span")
 	symbol.textContent = "√"
 	
@@ -290,8 +284,7 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 		expr,
 		"root",
 		solutions.root,
-		replace,
-		dry
+		replace
 	)
 	
 	root.append(exprA)
@@ -304,26 +297,26 @@ function createRoot(expr:RootExpr, replace:(val:Expr)=>void, dry:boolean):HTMLDi
 
 
 
-function render(expr: Expr, replace:(val:Expr)=>void, dry = false):Element {
+function render(expr: Expr, replace:(val:Expr)=>void):Element {
 	//replace is passed through two functions
 	switch (expr.type) {
 		case "num":
-			return createNumber(expr.value, replace, undefined, dry)
+			return createNumber(expr.value, replace, undefined)
 
 		case "add":
-			return createAddition(expr, replace, dry)
+			return createAddition(expr, replace)
 
 		case "mul":
-			return createMultiplication(expr, replace, dry)
+			return createMultiplication(expr, replace)
 
 		case "div":
-			return createDivision(expr, replace, dry)
+			return createDivision(expr, replace)
 
 		case "pow":
-			return createPower(expr, replace, dry)
+			return createPower(expr, replace)
 
 		case "root":
-			return createRoot(expr, replace, dry)
+			return createRoot(expr, replace)
 
 		default:
 			const err = create("span")
@@ -350,7 +343,7 @@ function selectExpression(expressions:Expr[], onSelect:(sel:Expr)=>void) {
 	removeAllChildren(options)
 
 	for (const result of exps) {
-		const preview = render(result, ()=>{}, true) // render dry
+		const preview = render(result, ()=>{}).cloneNode(true) // render dry
 		preview.addEventListener("click", e => {
 			e.stopPropagation()
 			onSelect(result)

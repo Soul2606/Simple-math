@@ -72,6 +72,19 @@ export const dev = [
 			),
 			add(add(num(3)))
 		)
+	),
+	add(
+		num(1),
+		num(2),
+		mul(
+			num(3),
+			num(2),
+			add(
+				num(1),
+				num(1),
+				num(3)
+			)
+		)
 	)
 ] as const
 
